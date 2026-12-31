@@ -2147,7 +2147,7 @@
   const APP_URL = "https://rattil-quran.github.io/";
   function toast(msg) { const t = $("#toast"); t.textContent = msg; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => { t.hidden = true; }, 2600); }
   // المشاركة: نافذة فيها رمز QR والرابط، مع المشاركة المباشرة أو النسخ
-  const SHARE_DATA = { title: "رتّل — تعلّم القرآن الكريم", text: "تطبيق مجاني لتعلّم القرآن: المصحف والتفسير، ١٤ قارئًا، تسميع بتصحيح آلي، تدبّر واختبار، وتلاوة مع التفسير الصوتي. وركن للأطفال فيه حفظ جزء عمّ وتبارك، وتفسير بالفيديو والصوت، وقصص القرآن والسيرة النبوية.", url: APP_URL };
+  const SHARE_DATA = { title: "رتّل — تعلّم القرآن الكريم", text: "تطبيق مجاني لتعلّم القرآن: المصحف والتفسير، ١٢ قارئًا، تسميع بتصحيح آلي، تدبّر واختبار، وتلاوة مع التفسير الصوتي. وركن للأطفال فيه حفظ جزء عمّ وتبارك، وتفسير بالفيديو والصوت، وقصص القرآن والسيرة النبوية.", url: APP_URL };
   function closeShare() { const m = $("#share-sheet"); if (m) m.remove(); }
   $("#share-app").addEventListener("click", () => {
     closeShare();
@@ -2157,7 +2157,7 @@
       <img src="icons/qr.svg" alt="رمز QR لرابط التطبيق" class="qrimg" width="220" height="220">
       <div class="small">امسح الرمز بكاميرا الجوال لفتح التطبيق</div>
       <div class="qrlink" dir="ltr">${APP_URL}</div>
-      <div class="tools">${navigator.share ? `<button class="btn primary" id="sh-share">↗ مشاركة</button>` : ""}<button class="btn${navigator.share ? "" : " primary"}" id="sh-copy">نسخ الرابط</button><a class="btn" href="icons/qr.png" download="rattil-qr.png">تنزيل رمز QR</a><button class="btn ghost" id="sh-close">إغلاق</button></div>
+      <div class="tools">${navigator.share ? `<button class="btn primary" id="sh-share">↗ مشاركة</button>` : ""}<button class="btn${navigator.share ? "" : " primary"}" id="sh-copy">نسخ الرابط</button><a class="btn" href="icons/rattil-qr.png" download="rattil-qr.png">تنزيل رمز QR</a><button class="btn ghost" id="sh-close">إغلاق</button></div>
     </div>`;
     document.body.appendChild(m);
     m.addEventListener("click", async e => {

@@ -1,7 +1,7 @@
-# يولّد icons/share.png (صورة المشاركة). الاستخدام من جذر المستودع:
-#   python3 tools/share_image.py <مجلد فيه fonts/ReemKufi.ttf و fonts/Plex.ttf>
-# الخطوط من github.com/google/fonts: ofl/reemkufi و ofl/ibmplexsansarabic (IBMPlexSansArabic-Medium.ttf)
-import sys, math
+# يولّد icons/rattil-banner.png (صورة المشاركة). الاستخدام من جذر المستودع:
+#   python3 tools/share_image.py <مجلد فيه fonts/ReemKufi.ttf و fonts/Plex.ttf و fonts/AmiriQuran.ttf>
+# الخطوط من github.com/google/fonts: ofl/reemkufi و ofl/ibmplexsansarabic (IBMPlexSansArabic-Medium.ttf) و ofl/amiriquran
+import sys, math, json
 from PIL import Image, ImageDraw, ImageFont
 S = sys.argv[1]; W, H = 1200, 630
 LAPIS = (31, 79, 143); GOLD = (216, 180, 90); CREAM = (246, 239, 216); INK = (27, 32, 38); WHITE = (255, 255, 255)
@@ -18,13 +18,16 @@ def star(cx, cy, r):
     d.ellipse([cx - r * .45, cy - r * .45, cx + r * .45, cy + r * .45], fill=LAPIS); d.ellipse([cx - r * .25, cy - r * .25, cx + r * .25, cy + r * .25], fill=CREAM)
 for x in range(0, W, 22): d.rectangle([x, 0, x + 10, 8], fill=GOLD)
 R = 1140
-T((R, 118), "رتّل", F(kufi, 104, 700), WHITE)
-bb = d.textbbox((R, 118), "رتّل", font=F(kufi, 104, 700), anchor="rs", direction="rtl", language="ar")
-star(bb[0] - 58, 82, 40)
-T((R, 160), "تطبيق مجاني لتعلّم القرآن الكريم · يعمل بدون إنترنت", F(plex, 28), CREAM)
+# الآية فوق الاسم: آخر ثلاث كلمات من المزمل ٤، من نص المصحف في التطبيق نفسه
+verse = " ".join(json.load(open("data/quran-ar.json", encoding="utf8"))[72]["v"][3].split()[-3:])
+T((R, 62), verse, F(S + "/fonts/AmiriQuran.ttf", 36), GOLD)
+T((R, 156), "رتّل", F(kufi, 78, 700), WHITE)
+bb = d.textbbox((R, 156), "رتّل", font=F(kufi, 78, 700), anchor="rs", direction="rtl", language="ar")
+star(bb[0] - 46, 130, 30)
+T((bb[0] - 98, 141), "تطبيق مجاني لتعلّم القرآن الكريم · يعمل بدون إنترنت", F(plex, 28), CREAM)
 # المميزات العامة (يمين) وركن الأطفال في صندوق منفصل (يسار)
 feats = ["المصحف والتفسير وأسباب النزول", "تسميع بالميكروفون مع تصحيح آلي", "تلاوة مع التفسير الصوتي (الميسر)",
-         "تدبّر واختبار بنتيجة من ١٠٠", "١٤ قارئًا والورد اليومي والختمة", "متابعة الحفظ والمراجعة والبحث"]
+         "تدبّر واختبار بنتيجة من ١٠٠", "١٢ قارئًا والورد اليومي والختمة", "متابعة الحفظ والمراجعة والبحث"]
 f25 = F(plex, 25); y = 210
 for t in feats:
     T((R, y), t, f25, WHITE); d.rectangle([R + 12, y - 16, R + 20, y - 8], fill=GOLD); y += 30
@@ -56,8 +59,8 @@ d.line([(ix - 9, iy - 14), (ix - 9, iy + 2), (ix + 9, iy + 2), (ix + 9, iy - 14)
 d.line([(ix, iy - 24), (ix, iy - 6)], fill=INK, width=3); d.line([(ix - 6, iy - 18), (ix, iy - 24), (ix + 6, iy - 18)], fill=INK, width=3)
 T((ix - 22, iy), seg2, f22, INK)
 # رمز QR للرابط
-qr = Image.open("icons/qr.png").convert("RGB").resize((170, 170), Image.NEAREST)
+qr = Image.open("icons/rattil-qr.png").convert("RGB").resize((170, 170), Image.NEAREST)
 d.rounded_rectangle([28, top + 30, 28 + 190, top + 30 + 190], radius=14, fill=WHITE)
 im.paste(qr, (38, top + 40))
 d.text((28 + 95, H - 8), "امسح للفتح", font=F(plex, 18), fill=INK, anchor="ms", direction="rtl", language="ar")
-im.save("icons/share.png")
+im.save("icons/rattil-banner.png", optimize=True)
