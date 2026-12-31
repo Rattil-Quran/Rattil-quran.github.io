@@ -80,7 +80,6 @@
   function play(s, i, { continuous = false, reps, onEnd = null, until = 0, rec = null, onErr = null } = {}) {
     stopAll();
     P.reps = reps || +$("#p-rep").value; P.repLeft = P.reps; P.continuous = continuous; P.onEnd = onEnd; P.until = until; P.rec = rec; P.onErr = onErr;
-    $("#player").hidden = false;
     const rb = document.getElementById("m-resume"); if (rb) rb.hidden = true;
     playRange(s, i);
   }
@@ -93,16 +92,29 @@
     P.mode = "idle"; P.onEnd = null; P.onErr = null;
     if (location.hash === "#mushaf" || !location.hash) setTimeout(() => { try { renderResume(); } catch {} }, 0);
     document.querySelectorAll(".ayah.playing").forEach(e => e.classList.remove("playing"));
-    setNow(msg ? esc(msg) : ""); syncButtons();
+    setNow(""); if (msg) toast(msg); syncButtons();
   }
   // إيقاف مؤقت ومتابعة لأي صوت يعمل (التلاوة، التفسير الصوتي، السيرة…)
   const mediaBusy = () => PAUSED || P.mode !== "idle" || (ACT && !ACT.paused && !ACT.ended);
   function syncButtons() {
     const b = $("#p-play");
-    b.textContent = PAUSED ? "▶ متابعة" : mediaBusy() ? "❚❚ إيقاف مؤقت" : "▶ تشغيل السورة";
+    const label = $("#m-play").textContent = PAUSED ? "▶ متابعة" : mediaBusy() ? "❚❚ إيقاف مؤقت" : "▶ تشغيل السورة";
+    b.textContent = mediaBusy() ? label.split(" ")[0] : label; b.setAttribute("aria-label", label.slice(label.indexOf(" ") + 1));
     const v = location.hash.slice(1) || "mushaf";
     b.hidden = v !== "mushaf" && !mediaBusy();
+    syncPlayer();
   }
+  // الشريط السفلي يظهر وقت الاستماع فقط، أو عند فتح إعدادات الاستماع
+  let MORE = false;
+  const soundOn = () => PAUSED || P.mode !== "idle" || (!ACT.paused && !ACT.ended && !ACT.quiet) || !!(KEQ || TFR || NARR);
+  function syncPlayer() {
+    const on = soundOn() || MORE;
+    $("#player").hidden = !on; $("#p-more").hidden = !MORE; $("#p-stop").hidden = !soundOn();
+    document.body.classList.toggle("player-on", on); document.body.classList.toggle("player-open", MORE);
+    ["#p-gear", "#m-more"].forEach(s => $(s).setAttribute("aria-expanded", MORE));
+    $("#p-gear").textContent = MORE ? "✕" : "⚙";
+  }
+  ["#p-gear", "#m-more"].forEach(s => $(s).addEventListener("click", () => { MORE = !MORE; syncPlayer(); }));
   function pauseAll() {
     if (P.mode === "gap") { clearTimeout(P.gapTimer); } else ACT.pause();
     try { if (NARR) speechSynthesis.pause(); } catch {}
@@ -115,6 +127,7 @@
     else ACT.play().catch(() => {});
     syncButtons();
   }
+  $("#m-play").addEventListener("click", () => $("#p-play").click());
   $("#p-play").addEventListener("click", () => {
     if (PAUSED) { resumeAll(); return; }
     if (mediaBusy()) { pauseAll(); return; }
@@ -130,10 +143,11 @@
   const MEDIA = [];
   const fmtT = t => { t = Math.max(0, Math.floor(t || 0)); return arNum(Math.floor(t / 60) + ":" + String(t % 60).padStart(2, "0")); };
   function syncSeek() { const d = ACT.duration, c = ACT.currentTime; $("#p-pos").value = isFinite(d) && d > 0 ? Math.round(1000 * c / d) : 0; $("#p-time").textContent = `${fmtT(c)} / ${fmtT(isFinite(d) ? d : 0)}`; }
-  function regMedia(el) {
-    MEDIA.push(el); setRate(el);
+  function regMedia(el, quiet = false) {
+    MEDIA.push(el); setRate(el); el.quiet = quiet;
     el.addEventListener("loadedmetadata", () => { setRate(el); if (el === ACT) syncSeek(); });
-    el.addEventListener("play", () => { ACT = el; PAUSED = false; setRate(el); $("#player").hidden = false; syncSeek(); syncButtons(); });
+    el.addEventListener("play", () => { ACT = el; PAUSED = false; setRate(el); syncSeek(); syncButtons(); });
+    el.addEventListener("pause", () => setTimeout(syncButtons, 50));
     el.addEventListener("ended", () => setTimeout(syncButtons, 50));
     el.addEventListener("timeupdate", () => { if (el === ACT) syncSeek(); });
   }
@@ -205,7 +219,7 @@
         <div class="panel-slot"></div>
       </div>`;
     }).join("");
-    $("#p-play").disabled = !hasAudio(s.id);
+    $("#p-play").disabled = $("#m-play").disabled = !hasAudio(s.id);
     $("#m-legend").hidden = !state.tj;
     const pf = $("#p-from");
     if (+pf.dataset.s !== s.id) { pf.innerHTML = s.v.map((_, i) => `<option value="${i + 1}">من الآية ${arNum(i + 1)}</option>`).join(""); pf.dataset.s = s.id; }
@@ -1138,10 +1152,10 @@
     ["Ghamadi_40kbps", "سعد الغامدي"], ["Muhammad_Ayyoub_64kbps", "محمد أيوب"],
     ["Hudhaify_64kbps", "علي الحذيفي"], ["Abdullah_Basfar_64kbps", "عبد الله بصفر"]
   ];
-  $("#p-reciter").innerHTML = RECITERS.map(([k, n]) => `<option value="${k}">${n}</option>`).join("");
+  $("#p-reciter").innerHTML = $("#m-reciter").innerHTML = RECITERS.map(([k, n]) => `<option value="${k}">${n}</option>`).join("");
   if (!RECITERS.some(r => r[0] === state.reciter)) state.reciter = "Husary_64kbps";
-  $("#p-reciter").value = state.reciter;
-  $("#p-reciter").addEventListener("change", e => { state.reciter = e.target.value; store.set("reciter", state.reciter); stopAll(); });
+  $("#p-reciter").value = $("#m-reciter").value = state.reciter;
+  ["#p-reciter", "#m-reciter"].forEach(s => $(s).addEventListener("change", e => { state.reciter = e.target.value; store.set("reciter", state.reciter); $("#p-reciter").value = $("#m-reciter").value = state.reciter; stopAll(); }));
 
   /* ================= العلامات ================= */
   const bms = () => store.get("bm", []);
@@ -1607,10 +1621,10 @@
     stopNarration(); if (!HAS_TTS) { voiceFailed(); return; } findVoice();
     try { speechSynthesis.cancel(); speechSynthesis.resume(); } catch {}
     store.set("narrAyat", withAyat);
-    const my = NARR = { x }; let a = x.a;
+    const my = NARR = { x }; let a = x.a; syncButtons();
     const step = () => {
       if (NARR !== my) return;
-      if (a > x.b) { NARR = null; markNarr(0); celebrate("انتهت القصة 🌟"); return; }
+      if (a > x.b) { NARR = null; syncButtons(); markNarr(0); celebrate("انتهت القصة 🌟"); return; }
       const cur = a++; markNarr(cur);
       const meaning = () => speakChunks(KD.m[x.s][cur - 1], step);
       if (withAyat) play(x.s, cur - 1, { reps: 1, rec: "Husary_64kbps", onEnd: () => { if (NARR === my) meaning(); }, onErr: () => { if (NARR === my) meaning(); } });
@@ -1641,7 +1655,7 @@
   const HK = [["f", "\u064E", "فتحة", "صوت قصير مفتوح"], ["k", "\u0650", "كسرة", "صوت قصير مكسور"], ["d", "\u064F", "ضمة", "صوت قصير مضموم"], ["s", "\u0652", "سكون", "الحرف ساكن بلا حركة"], ["sh", "\u0651\u064E", "شدة", "الحرف مكرر: ساكن ثم متحرك"],
     ["tf", "\u064B", "تنوين فتح", "فتحتان: فتحة ثم نون ساكنة"], ["tk", "\u064D", "تنوين كسر", "كسرتان: كسرة ثم نون ساكنة"], ["td", "\u064C", "تنوين ضم", "ضمتان: ضمة ثم نون ساكنة"],
     ["ma", "\u064Eا", "مد بالألف", "فتحة ثم ألف: صوت طويل حركتين"], ["my", "\u0650ي", "مد بالياء", "كسرة ثم ياء: صوت طويل حركتين"], ["mw", "\u064Fو", "مد بالواو", "ضمة ثم واو: صوت طويل حركتين"]];
-  const wordAudio = new Audio(); regMedia(wordAudio);
+  const wordAudio = new Audio(); regMedia(wordAudio, true);
   const wbwURL = (s, a, w) => `https://audio.qurancdn.com/wbw/${pad3(s)}_${pad3(a)}_${pad3(w)}.mp3`;
   function playWord(s, a, w) {
     stopAll(); try { speechSynthesis.cancel(); } catch {}
@@ -2102,7 +2116,6 @@
     VIEWS.forEach(x => { $("#v-" + x).hidden = x !== v; });
     document.querySelectorAll("nav.tabs a").forEach(a => { if (a.getAttribute("href") === "#" + v) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
     syncButtons();
-    $("#p-from").hidden = v !== "mushaf";
     if (v === "mushaf") renderMushaf();
     if (v === "tasmee") renderTasmee();
     if (v === "tasmee") { if (RV.open !== "local") RV.open = null; RV.open ? renderDetail() : renderReviews(); }
@@ -2131,7 +2144,6 @@
     $("#t-tj").addEventListener("click", e => { state.tTj = !state.tTj; store.set("tTj", state.tTj); e.currentTarget.setAttribute("aria-pressed", state.tTj); renderTarget(null); });
     $("#t-target").addEventListener("click", e => { const el = e.target.closest(".tj"), w = e.target.closest(".w"); if (el && !$("#t-target").classList.contains("veiled")) showTip($("#t-tip"), el.dataset.r, state.tSurah, w ? +w.dataset.a : state.tAyah); });
     $("#rec-file").addEventListener("change", e => { const f = e.target.files && e.target.files[0]; e.target.value = ""; if (f) handleRecording(f); });
-    $("#player").hidden = false;
     $("#loading").hidden = true;
     route();
   }

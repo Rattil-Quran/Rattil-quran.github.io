@@ -86,7 +86,9 @@ nav.tabs { display: flex; gap: 4px; background: var(--paper); padding: 4px; bord
 nav.tabs a { text-decoration: none; color: var(--muted); font-weight: 600; font-size: .92rem; padding: 4px 14px; border-radius: 7px; }
 nav.tabs a[aria-current="page"] { background: var(--sheet); color: var(--lapis); box-shadow: 0 1px 2px rgb(0 0 0 / .08); }
 
-main { padding-block: 20px 140px; }
+main { padding-block: 20px 40px; }
+body.player-on main { padding-bottom: 90px; }
+body.player-open main { padding-bottom: 240px; }
 .view { display: grid; gap: 16px; }
 .controls { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: end; }
 label.sel { display: flex; flex-direction: column; gap: 2px; font-size: .8rem; color: var(--muted); font-weight: 600; }
@@ -134,8 +136,9 @@ select { background: var(--sheet); border: 1px solid var(--line); border-radius:
 /* المشغّل */
 .player { position: fixed; inset: auto 0 0 0; z-index: 6; background: var(--sheet); border-top: 1px solid var(--line); box-shadow: 0 -4px 14px rgb(0 0 0 / .06); padding-bottom: env(safe-area-inset-bottom, 0px); }
 .player-inner { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding-block: 8px; }
-.player .now { margin-left: auto; font-size: .88rem; min-width: 0; flex: 1 1 100%; }
-.player .now:empty { display: none; }
+.player .now { font-size: .88rem; min-width: 0; flex: 1 1 0; line-height: 1.35; }
+.player-more { flex: 1 1 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; border-top: 1px solid var(--line); padding-top: 8px; }
+.listen-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; }
 .player select { padding: 5px 8px; font-size: .85rem; }
 .player .now b { font-family: var(--f-naskh); }
 .turn { font-weight: 700; color: var(--gold); }
@@ -456,6 +459,12 @@ label.upl { color: var(--lapis); text-decoration: underline; cursor: pointer; ju
     <div class="note" id="m-audio-note" hidden></div>
     <div class="tj-legend" id="m-legend" hidden><span><i style="background:var(--tj-g)"></i>غنة وإخفاء وإدغام وإقلاب</span><span><i style="background:var(--tj-m)"></i>مد ٤–٥ أو عارض</span><span><i style="background:var(--tj-M)"></i>مد لازم ٦</span><span><i style="background:var(--tj-q)"></i>قلقلة</span><span><i style="background:var(--tj-t)"></i>تفخيم لام الجلالة</span><span><i style="background:var(--tj-s)"></i>لا يُنطق</span><span class="small">الضغط على أي حرف ملوّن يعرض حكمه.</span></div>
     <div class="surah-head" id="m-head"></div>
+    <div class="listen-row">
+      <button class="btn primary" id="m-play">▶ تشغيل السورة</button>
+      <select id="p-from" aria-label="بدء الاستماع من الآية"></select>
+      <select id="m-reciter" aria-label="القارئ"></select>
+      <button class="btn" id="m-more" aria-expanded="false" aria-controls="p-more">⚙ إعدادات الاستماع</button>
+    </div>
     <div class="ayat" id="m-ayat"></div>
   </section>
 
@@ -551,14 +560,16 @@ label.upl { color: var(--lapis); text-decoration: underline; cursor: pointer; ju
 <div class="player" id="player" hidden>
   <div class="wrap player-inner">
     <button class="btn primary" id="p-play">▶ تشغيل السورة</button>
-    <select id="p-from" aria-label="بدء الاستماع من الآية"></select>
+    <div class="now" id="p-now"></div>
+    <button class="btn" id="p-stop" aria-label="إيقاف" title="إيقاف">■</button>
+    <button class="btn" id="p-gear" aria-expanded="false" aria-controls="p-more" aria-label="إعدادات الاستماع" title="إعدادات الاستماع">⚙</button>
+    <div class="player-more" id="p-more" hidden>
     <select id="p-reciter" aria-label="القارئ"></select>
-    <button class="btn" id="p-stop">■ إيقاف</button>
     <select id="p-rep" aria-label="عدد مرات تكرار كل آية"><option value="1">تكرار ×١</option><option value="3">تكرار ×٣</option><option value="5">تكرار ×٥</option><option value="10">تكرار ×١٠</option></select>
     <select id="p-rate" aria-label="سرعة الصوت"><option value="0.5">السرعة ×٠٫٥</option><option value="0.75">السرعة ×٠٫٧٥</option><option value="1" selected>سرعة عادية</option><option value="1.25">السرعة ×١٫٢٥</option><option value="1.5">السرعة ×١٫٥</option><option value="2">السرعة ×٢</option></select>
     <button class="btn" id="p-talqeen" aria-pressed="false" title="يقرأ الشيخ الآية ثم يتوقف للترديد بعده">وضع التلقين</button>
     <div class="seek" id="p-seek"><button class="btn ghost" id="p-back" aria-label="رجوع ٥ ثوانٍ">⏪ ٥</button><input type="range" id="p-pos" min="0" max="1000" value="0" step="1" aria-label="موضع التشغيل"><button class="btn ghost" id="p-fwd" aria-label="تقديم ٥ ثوانٍ">٥ ⏩</button><span class="small" id="p-time">٠:٠٠ / ٠:٠٠</span></div>
-    <div class="now" id="p-now"></div>
+    </div>
   </div>
 </div>
 
