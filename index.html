@@ -121,6 +121,7 @@ select { background: var(--sheet); border: 1px solid var(--line); border-radius:
 .ayah .q { font-family: var(--f-quran); font-size: var(--qsize, 1.9rem); line-height: 2.2; }
 .num { display: inline-grid; place-items: center; width: 1.6em; height: 1.6em; margin-inline: .2em; border-radius: 50%; border: 1.5px solid var(--gold); color: var(--gold); background: var(--gold-soft); font-family: var(--f-naskh); font-size: .58em; line-height: 1; vertical-align: middle; }
 .tools { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.tools-more { flex: 1 1 100%; display: flex; flex-wrap: wrap; gap: 6px; }
 .badge { font-size: .74rem; font-weight: 700; color: var(--gold); background: var(--gold-soft); border-radius: 999px; padding: 1px 9px; }
 
 /* لوحة التفسير */
@@ -307,7 +308,7 @@ details.ayblock .card { border: 0; padding: 0; }
 .kid-who { flex: 1 1 160px; min-width: 0; }
 .kid-name { font-family: var(--f-display); font-size: 1.5rem; }
 .kid-hero .btn { color: #fff; border-color: rgb(255 255 255 / .5); background: transparent; }
-.kid-sel { color: #fff; } .kid-sel select { color: var(--ink); }
+label.kid-sel { color: #fff; } .kid-sel select { color: var(--ink); }
 .kid-note { font-size: .85rem; }
 .ktabs { display: grid; grid-template-columns: repeat(auto-fit, minmax(112px, 1fr)); gap: 8px; }
 .ktabs button { border: 2px solid var(--line); background: var(--sheet); border-radius: 14px; padding: 10px 6px; font-size: 1.02rem; font-weight: 700; }
@@ -442,13 +443,19 @@ label.upl { color: var(--lapis); text-decoration: underline; cursor: pointer; ju
     <div class="controls">
       <label class="sel">السورة <select id="m-surah" class="surah-select"></select></label>
       <label class="sel">الجزء <select id="m-juz"></select></label>
-      <button class="chip" id="m-search-btn" aria-pressed="false">🔍 بحث في القرآن</button>
-      <label class="sel">حجم الخط
-        <select id="m-size"><option value="1.6rem">صغير</option><option value="1.9rem" selected>متوسط</option><option value="2.4rem">كبير</option><option value="3rem">كبير جدًا</option></select>
-      </label>
-      <button class="chip" id="m-meaning" aria-pressed="false">إظهار المعنى تحت كل آية</button>
-      <button class="chip" id="m-words" aria-pressed="false">إظهار معاني الكلمات تحت كل آية</button>
-      <button class="chip" id="m-tj" aria-pressed="false">تلوين أحكام التجويد</button>
+      <button class="chip" id="m-search-btn" aria-pressed="false" title="بحث في القرآن">🔍 بحث</button>
+      <button class="chip" id="m-view-btn" aria-pressed="false" aria-expanded="false" aria-controls="m-view" title="حجم الخط والمعاني وتلوين التجويد">⚙ خيارات العرض</button>
+    </div>
+    <div class="card" id="m-view" hidden>
+      <div class="controls">
+        <label class="sel">حجم الخط
+          <select id="m-size"><option value="1.6rem">صغير</option><option value="1.9rem" selected>متوسط</option><option value="2.4rem">كبير</option><option value="3rem">كبير جدًا</option></select>
+        </label>
+        <button class="chip" id="m-meaning" aria-pressed="false">إظهار المعنى تحت كل آية</button>
+        <button class="chip" id="m-words" aria-pressed="false">إظهار معاني الكلمات تحت كل آية</button>
+        <button class="chip" id="m-tj" aria-pressed="false">تلوين أحكام التجويد</button>
+      </div>
+      <div class="tj-legend" id="m-legend" hidden><span><i style="background:var(--tj-g)"></i>غنة وإخفاء وإدغام وإقلاب</span><span><i style="background:var(--tj-m)"></i>مد ٤–٥ أو عارض</span><span><i style="background:var(--tj-M)"></i>مد لازم ٦</span><span><i style="background:var(--tj-q)"></i>قلقلة</span><span><i style="background:var(--tj-t)"></i>تفخيم لام الجلالة</span><span><i style="background:var(--tj-s)"></i>لا يُنطق</span><span><u class="tj-z">نقط</u> إظهار أو ترقيق</span><span class="small">الضغط على أي حرف ملوّن يعرض حكمه.</span></div>
     </div>
     <div class="card" id="search-box" hidden>
       <input type="search" id="q" dir="rtl" lang="ar" placeholder="كلمة أو جزء من آية، بدون تشكيل…" autocomplete="off">
@@ -457,7 +464,6 @@ label.upl { color: var(--lapis); text-decoration: underline; cursor: pointer; ju
     <div class="note resume" id="m-wird" hidden></div>
     <div class="note resume" id="m-resume" hidden></div>
     <div class="note" id="m-audio-note" hidden></div>
-    <div class="tj-legend" id="m-legend" hidden><span><i style="background:var(--tj-g)"></i>غنة وإخفاء وإدغام وإقلاب</span><span><i style="background:var(--tj-m)"></i>مد ٤–٥ أو عارض</span><span><i style="background:var(--tj-M)"></i>مد لازم ٦</span><span><i style="background:var(--tj-q)"></i>قلقلة</span><span><i style="background:var(--tj-t)"></i>تفخيم لام الجلالة</span><span><i style="background:var(--tj-s)"></i>لا يُنطق</span><span class="small">الضغط على أي حرف ملوّن يعرض حكمه.</span></div>
     <div class="surah-head" id="m-head"></div>
     <div class="listen-row">
       <button class="btn primary" id="m-play">▶ تشغيل السورة</button>
