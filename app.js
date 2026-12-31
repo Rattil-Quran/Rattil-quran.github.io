@@ -1418,6 +1418,7 @@
   const starCount = d => Object.values(d.stars).reduce((n, x) => n + (x.l ? 1 : 0) + (x.p ? 1 : 0) + (x.m ? 1 : 0), 0) + Math.floor((d.quiz || 0) / 5);
   const LEVELS = [[0, "🌱", "بداية الطريق"], [5, "⭐", "نجم صغير"], [15, "🌙", "قمر منير"], [30, "🏅", "حافظ صغير"], [60, "🏆", "بطل جزء عمّ"], [100, "🌟", "نجم جزء تبارك"], [140, "👑", "تاج القرآن"]];
   const levelOf = n => { let L = LEVELS[0], next = null; for (let i = 0; i < LEVELS.length; i++) { if (n >= LEVELS[i][0]) { L = LEVELS[i]; next = LEVELS[i + 1] || null; } } return { L, next }; };
+  let kidPanel = "";
   let kidView = { tab: "hifz", s: 0, a: 1, story: -1, storyVid: 0, prophet: -1, prophetVid: 0, seeraMode: "vid", seeraSeries: 0, seeraEp: 0, letter: -1, showMeaning: false };
   function award(s, key) {
     const K = kidsGet(), d = kidData(K); const st = d.stars[s] || (d.stars[s] = {});
@@ -1510,18 +1511,19 @@
     await kdP(); await keP(); await kvP(); await kmP();
     const K = kidsGet(), d = kidData(K), stars = starCount(d), { L, next } = levelOf(stars);
     const kid = K.list.find(k => k.id === K.active) || K.list[0];
+    const inside = (kidView.tab === "hifz" && kidView.s) || (kidView.tab === "stories" && kidView.story >= 0) || (kidView.tab === "prophets" && kidView.prophet >= 0);
     $("#kids-top").innerHTML = `
-      <div class="kid-hero">
+      <div class="kid-hero${inside ? " mini" : ""}">
         <div class="kid-badge">${L[1]}</div>
         <div class="kid-who">
           <div class="kid-name">${kid.name ? esc(kid.name) : "ركن الأطفال"}</div>
           <div><b>${arNum(stars)}</b> نجمة · ${esc(L[2])}${next ? ` · باقٍ ${arNum(next[0] - stars)} للوسام ${next[1]}` : ""}</div>
         </div>
-        <button class="btn ghost" id="kid-rename">✏️ الاسم</button>
-        <label class="sel kid-sel">الطفل <select id="kid-pick">${K.list.map(k => `<option value="${k.id}"${k.id === K.active ? " selected" : ""}>${k.name ? esc(k.name) : "طفل " + arNum(K.list.indexOf(k) + 1)}</option>`).join("")}<option value="__new">+ إضافة طفل</option></select></label>
+        ${inside ? "" : `<button class="btn ghost" id="kid-set" aria-expanded="${!!kidPanel}">👤 الطفل</button>`}
       </div>
-      <div class="note kid-note">👨‍👩‍👧 <b>للوالدين:</b> التصحيح الآلي تجريبي مع أصوات الأطفال وقد يخطئ، فالحكم الأخير لكم. المعاني من «المختصر في تفسير القرآن الكريم» (مركز تفسير للدراسات القرآنية)، وأسباب النزول من «صحيح أسباب النزول».</div>
-      <nav class="ktabs">${[["hifz", "🌟 الحفظ"], ["stories", "📚 قصص القرآن"], ["prophets", "🌿 قصص الأنبياء"], ["seera", "🕌 السيرة"], ["letters", "🔤 الحروف"]].map(([k, l]) => `<button data-kt="${k}" aria-pressed="${kidView.tab === k}">${l}</button>`).join("")}</nav>`;
+      ${inside ? "" : kidPanelHTML(K, kid)}
+      ${inside ? "" : `<details class="note kid-note"><summary>👨‍👩‍👧 <b>ملاحظة للوالدين</b></summary>التصحيح الآلي تجريبي مع أصوات الأطفال وقد يخطئ، فالحكم الأخير لكم. المعاني من «المختصر في تفسير القرآن الكريم» (مركز تفسير للدراسات القرآنية)، وأسباب النزول من «صحيح أسباب النزول».</details>`}
+      ${inside ? "" : `<nav class="ktabs">${[["hifz", "🌟 الحفظ"], ["stories", "📚 قصص القرآن"], ["prophets", "🌿 قصص الأنبياء"], ["seera", "🕌 السيرة"], ["letters", "🔤 الحروف"]].map(([k, l]) => `<button data-kt="${k}" aria-pressed="${kidView.tab === k}">${l}</button>`).join("")}</nav>`}`;
     const B = $("#kids-body");
     const stObj = kidView.tab === "stories" && kidView.story >= 0 ? allStories()[kidView.story] : null;
     const prObj = kidView.tab === "prophets" && kidView.prophet >= 0 && KM ? KM.prophets[kidView.prophet] : null;
@@ -1552,8 +1554,8 @@
       li += `<li class="kmrow" data-km="${a}"><span class="kmn">${arNum(a)}</span><div><div>${esc(means[a - 1] || "")}</div>${g.length ? `<div class="kwords">${g.map(([w, m]) => `<span class="kw"><b>${esc(w)}</b>: ${esc(m)}</span>`).join("")}</div>` : ""}</div></li>`;
     }
     const vidHint = KV && KV[s] ? ` للتفسير المبسّط للأطفال: «🎬 تفسير بالفيديو».` : "";
-    return `<div class="card kcard"><b>💡 معاني الآيات</b><ol class="kmeans" data-kmk="${key}">${li}</ol>
-      <div class="small">المعنى من «المختصر في تفسير القرآن الكريم»، ومعاني الكلمات من «الميسر في غريب القرآن».${vidHint}</div></div>`;
+    return `<details class="card"><summary><b>💡 معاني الآيات (للوالدين)</b></summary><ol class="kmeans" data-kmk="${key}">${li}</ol>
+      <div class="small">المعنى من «المختصر في تفسير القرآن الكريم»، ومعاني الكلمات من «الميسر في غريب القرآن».${vidHint}</div></details>`;
   }
   function kidSurahHTML(d) {
     const s = kidView.s, su = Q[s - 1], n = su.v.length, a = Math.min(kidView.a, n), st = d.stars[s] || {}, prac = new Set(d.prac[s] || []);
@@ -1577,7 +1579,7 @@
       <div class="card kparent">
         <b>👨‍👩‍👧 للوالدين</b>
         <div class="small">بعد أن يقرأ الطفل السورة أمامكم من حفظه، أكّدوا حفظه لتُضاف النجمة الثالثة. يمكن أيضًا تجربة التسميع الآلي معه، والحكم الأخير لكم.</div>
-        <div class="tools"><button class="btn" id="k-tasmee">🎙 تسميع آلي (تجريبي)</button><button class="btn primary" id="k-mem"${st.m ? " disabled" : ""}>${st.m ? "✓ تم تأكيد الحفظ" : "✓ حفظ الطفل السورة"}</button></div>
+        <div class="tools"><button class="btn" id="k-tasmee">🎙 تسميع آلي (تجريبي)</button><button class="btn${st.m ? "" : " primary"}" id="k-mem">${st.m ? "↩ إلغاء تأكيد الحفظ" : "✓ حفظ الطفل السورة"}</button></div>
       </div>`;
   }
   function storiesHTML() {
@@ -1748,7 +1750,14 @@
       return;
     }
     if (t.id === "k-all") { play(s, 0, { continuous: true, reps: 1, rec, onEnd: () => { award(s, "l"); if (location.hash === "#kids") renderKids(); } }); return; }
-    if (t.id === "k-mem") { award(s, "m"); renderKids(); return; }
+    if (t.id === "k-mem") {
+      const on = !(d.stars[s] && d.stars[s].m);
+      parentGate(t.closest(".card"), on ? "تأكيد حفظ السورة" : "إلغاء تأكيد الحفظ وإزالة نجمته", () => {
+        if (on) award(s, "m"); else { const K2 = kidsGet(), st2 = kidData(K2).stars[s]; if (st2) delete st2.m; kidsSave(K2); }
+        renderKids();
+      });
+      return;
+    }
     if (t.id === "k-tasmee") { const n = Q[s - 1].v.length; kidsTasmee = true; startTasmeeRange(s, 1, Math.min(n, 20)); return; }
     if (t.dataset.kstory) { kidView.tab = "stories"; kidView.story = +t.dataset.kstory; kidView.storyVid = 0; renderKids(); window.scrollTo(0, 0); return; }
     if (t.id === "k-sback") { stopNarration(); kidView.story = -1; kidView.storyVid = 0; renderKids(); return; }
@@ -1770,24 +1779,55 @@
       return;
     }
   });
-  $("#v-kids").addEventListener("change", e => {
+  $("#v-kids").addEventListener("change", async e => {
     if (e.target.id === "k-rec") { store.set("kidRec", e.target.value); return; }
     if (e.target.id === "kid-pick") {
       const K = kidsGet();
-      if (e.target.value === "__new") { const id = "k" + Date.now().toString(36); K.list.push({ id, name: "" }); K.active = id; kidsSave(K); kidView = { tab: "hifz", s: 0, a: 1, story: -1, storyVid: 0, prophet: -1, prophetVid: 0, seeraMode: "vid", seeraSeries: 0, seeraEp: 0, letter: -1, showMeaning: false }; renderKids(); setTimeout(() => renameKid(), 0); return; }
-      K.active = e.target.value; kidsSave(K); kidView.s = 0; renderKids();
+      if (e.target.value === "__new") { kidPanel = "new"; await renderKids(); $("#kid-name").focus(); return; }
+      K.active = e.target.value; kidsSave(K); kidView.s = 0; kidPanel = ""; renderKids();
     }
   });
-  function renameKid() {
-    if ($("#kid-name")) { $("#kid-name").focus(); return; }
-    const top = $("#kids-top"); const box = document.createElement("div"); box.className = "card";
-    box.innerHTML = `<label class="sel">اسم الطفل <input type="text" id="kid-name" maxlength="30" placeholder="مثلًا: مريم"></label><div class="tools"><button class="btn primary" id="kid-name-ok">حفظ</button></div>`;
-    top.appendChild(box); $("#kid-name").focus();
-    $("#kid-name-ok").onclick = () => { const K = kidsGet(); const k = K.list.find(x => x.id === K.active); if (k) k.name = $("#kid-name").value.trim(); kidsSave(K); renderKids(); };
+  // بيانات الطفل: التبديل والاسم والإضافة والحذف (الطفل الجديد لا يُحفظ إلا بعد «إضافة»)
+  function kidPanelHTML(K, kid) {
+    if (!kidPanel) return "";
+    const label = k => k.name ? esc(k.name) : "طفل " + arNum(K.list.indexOf(k) + 1), isNew = kidPanel === "new";
+    return `<div class="card kparent" id="kid-panel">
+        ${isNew ? "<b>إضافة طفل</b>" : `<label class="sel">الطفل <select id="kid-pick">${K.list.map(k => `<option value="${k.id}"${k.id === K.active ? " selected" : ""}>${label(k)}</option>`).join("")}<option value="__new">+ إضافة طفل</option></select></label>`}
+        <label class="sel">الاسم <input type="text" id="kid-name" maxlength="30" placeholder="مثلًا: مريم" value="${isNew ? "" : esc(kid.name)}"></label>
+        <div class="tools"><button class="btn primary" id="kid-name-ok">${isNew ? "إضافة" : "حفظ الاسم"}</button><button class="btn" id="kid-close">إغلاق</button>${!isNew && K.list.length > 1 ? `<button class="btn" id="kid-del">🗑 حذف ${label(kid)}</button>` : ""}</div>
+      </div>`;
+  }
+  function kidSaveName() {
+    const K = kidsGet(), name = $("#kid-name").value.trim();
+    if (kidPanel === "new") { const id = "k" + Date.now().toString(36); K.list.push({ id, name }); K.active = id; }
+    else { const k = K.list.find(x => x.id === K.active); if (k) k.name = name; }
+    kidsSave(K); kidPanel = ""; renderKids();
+  }
+  function kidDelete() {
+    const K = kidsGet(); if (K.list.length < 2) return;
+    delete K.data[K.active]; K.list = K.list.filter(k => k.id !== K.active); K.active = K.list[0].id;
+    kidsSave(K); kidPanel = ""; renderKids();
+  }
+  // سؤال بسيط قبل خطوات الوالدين حتى لا يضغطها الطفل بالخطأ (ليس قفلًا أمنيًا)
+  function parentGate(host, text, ok) {
+    const old = $("#k-gate"); if (old) old.remove();
+    const x = 6 + Math.floor(Math.random() * 4), y = 6 + Math.floor(Math.random() * 4), box = document.createElement("div");
+    box.id = "k-gate"; box.className = "note warn kgate"; box.dataset.x = x * y;
+    box.innerHTML = `<b>${text}</b><label class="sel">سؤال للوالدين: كم حاصل ${arNum(x)} × ${arNum(y)}؟ <input type="text" inputmode="numeric" autocomplete="off" id="k-gate-in"></label>
+      <div class="tools"><button class="btn primary" id="k-gate-ok">تأكيد</button><button class="btn" id="k-gate-no">إلغاء</button></div><div class="small" id="k-gate-msg" role="alert"></div>`;
+    host.appendChild(box); const inp = $("#k-gate-in"); inp.focus();
+    const go = () => { const v = inp.value.trim().replace(/[٠-٩]/g, c => "٠١٢٣٤٥٦٧٨٩".indexOf(c)); if (+v === x * y && v) { box.remove(); ok(); } else { $("#k-gate-msg").textContent = "الإجابة غير صحيحة. هذه الخطوة للوالدين."; inp.value = ""; inp.focus(); } };
+    $("#k-gate-ok").onclick = go; inp.onkeydown = e => { if (e.key === "Enter") go(); }; $("#k-gate-no").onclick = () => box.remove();
   }
   let kidsTasmee = false;
 
-  $("#kids-top").addEventListener("click", e => { if (e.target.closest("#kid-rename")) renameKid(); });
+  $("#kids-top").addEventListener("click", e => {
+    const t = e.target.closest("button"); if (!t) return;
+    if (t.id === "kid-set") { kidPanel = kidPanel ? "" : "edit"; renderKids(); }
+    if (t.id === "kid-close") { kidPanel = ""; renderKids(); }
+    if (t.id === "kid-name-ok") kidSaveName();
+    if (t.id === "kid-del") { const K = kidsGet(), k = K.list.find(x => x.id === K.active); parentGate($("#kid-panel"), `حذف ${k && k.name ? esc(k.name) : "هذا الطفل"} وكل نجومه من هذا الجهاز نهائيًا`, kidDelete); }
+  });
   /* ================= تدبّر واختبر ================= */
   const MAX_STUDY = 10;
   const tdCache = {};
