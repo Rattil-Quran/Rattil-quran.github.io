@@ -208,13 +208,19 @@
         ${state.meaning && T ? `<div class="mline">${esc(T.m[i] || "")}</div>` : ""}
         ${state.words && T && T.g[n] ? `<div class="gline">${fmt(T.g[n].replace(/\s*\n\s*/g, "\n"))}</div>` : ""}
         <div class="tools">
-          ${hasAudio(s.id) ? `<button class="btn" data-act="listen">▶ استماع</button><button class="btn" data-act="from">⏵ من هنا للنهاية</button>` : ""}
-          <button class="btn" data-act="tafsir" aria-expanded="false">التفسير والمعاني</button>
-          <button class="btn" data-act="recite">🎙 تسميع الآية</button>
-          <button class="btn icon" data-act="bm" aria-pressed="${isBm(s.id, n)}" title="علامة للرجوع إلى الآية" aria-label="علامة">🔖</button>
-          <button class="btn icon" data-act="mem" aria-pressed="${isMem(s.id, n)}" title="تعليم الآية كمحفوظة">✓ حفظتها</button>
-          <button class="btn icon" data-act="wird" title="حفظ موضع القراءة في الورد">📍 وصلت هنا</button>
+          ${hasAudio(s.id) ? `<button class="btn" data-act="listen">▶ استماع</button>` : ""}
+          <button class="btn" data-act="more" aria-expanded="false">⋯ المزيد</button>
+          <span class="badge" data-on="bm"${isBm(s.id, n) ? "" : " hidden"}>🔖 علامة</span>
+          <span class="badge" data-on="mem"${isMem(s.id, n) ? "" : " hidden"}>✓ محفوظة</span>
           ${sb ? `<span class="badge">لها سبب نزول</span>` : ""}
+          <div class="tools-more" hidden>
+            ${hasAudio(s.id) ? `<button class="btn" data-act="from">⏵ من هنا للنهاية</button>` : ""}
+            <button class="btn" data-act="tafsir" aria-expanded="false">التفسير والمعاني</button>
+            <button class="btn" data-act="recite">🎙 تسميع الآية</button>
+            <button class="btn icon" data-act="bm" aria-pressed="${isBm(s.id, n)}" title="علامة للرجوع إلى الآية">🔖 علامة</button>
+            <button class="btn icon" data-act="mem" aria-pressed="${isMem(s.id, n)}" title="تعليم الآية كمحفوظة">✓ حفظتها</button>
+            <button class="btn icon" data-act="wird" title="حفظ موضع القراءة في الورد">📍 وصلت هنا</button>
+          </div>
         </div>
         <div class="panel-slot"></div>
       </div>`;
@@ -261,7 +267,11 @@
     }
     const b = e.target.closest("button[data-act]"); if (!b) return;
     if (b.dataset.act === "listen") play(state.surah, n - 1);
-    if (b.dataset.act === "mem") { const on = !isMem(state.surah, n); setMem(state.surah, [n], on); b.setAttribute("aria-pressed", on); }
+    if (b.dataset.act === "mem") { const on = !isMem(state.surah, n); setMem(state.surah, [n], on); b.setAttribute("aria-pressed", on); ay.querySelector('[data-on="mem"]').hidden = !on; }
+    if (b.dataset.act === "more") {
+      const box = ay.querySelector(".tools-more"); box.hidden = !box.hidden; b.setAttribute("aria-expanded", !box.hidden); b.textContent = box.hidden ? "⋯ المزيد" : "✕ إخفاء";
+      if (box.hidden) { ay.querySelector(".panel-slot").innerHTML = ""; ay.querySelector('[data-act="tafsir"]').setAttribute("aria-expanded", "false"); }
+    }
     if (b.dataset.act === "wird") {
       await metaP; const key = state.surah + ":" + n, force = wirdConfirm === key;
       const Wd = setWird(state.surah, n, force);
@@ -269,7 +279,7 @@
       wirdConfirm = ""; renderWirdMini(); if (Wd.jumped) toast("تم نقل الموضع، ولم تُحسب صفحات القفزة في ورد اليوم.");
       b.textContent = "📍 تم حفظ الموضع"; setTimeout(() => { b.textContent = "📍 وصلت هنا"; }, 1500);
     }
-    if (b.dataset.act === "bm") { b.setAttribute("aria-pressed", toggleBm(state.surah, n)); if (typeof renderProgressIfOpen === "function") renderProgressIfOpen(); }
+    if (b.dataset.act === "bm") { const on = toggleBm(state.surah, n); b.setAttribute("aria-pressed", on); ay.querySelector('[data-on="bm"]').hidden = !on; if (typeof renderProgressIfOpen === "function") renderProgressIfOpen(); }
     if (b.dataset.act === "from") { $("#p-from").value = n; play(state.surah, n - 1, { continuous: true }); }
     if (b.dataset.act === "recite") { setTasmee(state.surah, n); location.hash = "#tasmee"; }
     if (b.dataset.act === "tafsir") {
@@ -522,6 +532,8 @@
   function tjHTML(text) {
     const { W, R } = tjAnalyze(text), map = {};
     for (const r of R) { const k = r.w + ":" + r.k; if (!map[k] || PRI[r.rule] > PRI[map[k]]) map[k] = r.rule; }
+    // آخر الآية بميم الإقلاب على حرف قلقلة (مثل المسد ٥): اللون للإقلاب كما في رسم المصحف، والشرح يذكر الحكمين
+    for (const r of R) { const k = r.w + ":" + r.k; if (r.rule === "qalqala_k" && map[k] === "iqlab") map[k] = "iqlab_q"; }
     return W.map((cl, w) => cl.map((c, k) => { const r = map[w + ":" + k]; return r ? `<span class="tj tj-${TJ.INFO[r][1]}" data-r="${r}">${c.t}</span>` : c.t; }).join(""));
   }
   function showTip(box, rule, s, a) {
@@ -1189,6 +1201,7 @@
       return `<button class="res" data-s="${r.s}" data-a="${r.a}"><span class="ref">${esc(Q[r.s - 1].ar)} : ${arNum(r.a)}</span><span class="rq">${words}</span></button>`;
     }).join("") + (res.length > searchLimit ? `<button class="btn" id="q-more">عرض المزيد (${arNum(res.length - searchLimit)})</button>` : "");
   }
+  $("#m-view-btn").addEventListener("click", e => { const box = $("#m-view"); box.hidden = !box.hidden; e.currentTarget.setAttribute("aria-pressed", !box.hidden); e.currentTarget.setAttribute("aria-expanded", !box.hidden); });
   $("#m-search-btn").addEventListener("click", e => {
     const box = $("#search-box"); box.hidden = !box.hidden; e.currentTarget.setAttribute("aria-pressed", !box.hidden);
     if (!box.hidden) { $("#q").focus(); renderSearch(); }
@@ -1326,7 +1339,7 @@
         ${planHTML}
         <div class="tools">${plan ? `<button class="btn primary" id="pg-read">📖 قراءة ورد اليوم هنا</button>${plan.p1 < 604 ? `<button class="btn" data-wmore="1">➕ صفحة إضافية اليوم</button>` : ""}` : ""}<button class="btn" id="pg-go">فتح الموضع في المصحف</button><button class="btn ghost" id="pg-new">بدء ختمة جديدة</button></div>
         <div id="pg-reader"></div>`
-      : `<div class="small">بعد بدء الختمة، يُضغط في المصحف على 📍 «وصلت هنا» تحت آخر آية تقرؤها في كل مرة. يحسب «رتّل» الصفحات ويحفظ موضعك.</div>
+      : `<div class="small">بعد بدء الختمة، يُضغط في المصحف على «المزيد» ثم 📍 «وصلت هنا» تحت آخر آية تقرؤها في كل مرة. يحسب «رتّل» الصفحات ويحفظ موضعك.</div>
         <div class="tools"><button class="btn primary" id="pg-start">بدء الختمة من الفاتحة</button></div>`}
     </div>`;
     // الحفظ
@@ -1345,10 +1358,10 @@
       <div class="stat-row"><div class="stat"><b>${arNum(total)}</b><span>آية محفوظة</span></div><div class="stat"><b>${arNum(surahs.filter(s => M[s].length === Q[s - 1].v.length).length)}</b><span>سورة كاملة</span></div><div class="stat"><b>${arNum(due.length)}</b><span>للمراجعة اليوم</span></div></div>
       ${surahs.length ? `${due.length ? `<div class="fine-head">للمراجعة اليوم</div><ul class="plist">${due.map(row).join("")}</ul>` : ""}
         <div class="fine-head">كل المحفوظ</div><ul class="plist">${surahs.filter(s => !due.includes(s)).map(row).join("") || `<li class="small">كل المحفوظ تمت مراجعته. ما شاء الله!</li>`}</ul>`
-      : `<div class="small">في المصحف، يُضغط على ✓ «حفظتها» تحت كل آية تحفظها، أو بعد تسميع صحيح. يذكّرك «رتّل» بمراجعتها على فترات متباعدة (بعد يوم، ثم ٣ أيام، ثم أسبوع، ثم أسبوعين، ثم شهر، ثم شهرين، ثم ٣ أشهر) حتى تثبت.</div>`}
+      : `<div class="small">في المصحف، يُضغط على «المزيد» ثم ✓ «حفظتها» تحت كل آية تحفظها، أو بعد تسميع صحيح. يذكّرك «رتّل» بمراجعتها على فترات متباعدة (بعد يوم، ثم ٣ أيام، ثم أسبوع، ثم أسبوعين، ثم شهر، ثم شهرين، ثم ٣ أشهر) حتى تثبت.</div>`}
     </div>`;
     const B = bms();
-    const bmCard = `<div class="card"><b>العلامات 🔖</b>${B.length ? `<ul class="plist">${B.map((b, i) => `<li class="bm-row"><button class="res" data-s="${b.s}" data-a="${b.a}"><span class="ref">${esc(Q[b.s - 1].ar)} : ${arNum(b.a)}</span><span class="rq">${Q[b.s - 1].v[b.a - 1].split(" ").slice(0, 8).join(" ")}${Q[b.s - 1].v[b.a - 1].split(" ").length > 8 ? " …" : ""}</span></button><button class="btn ghost" data-bmdel="${i}" aria-label="حذف العلامة">✕</button></li>`).join("")}</ul>` : `<div class="small">لا توجد علامات. في المصحف يُضغط على 🔖 تحت أي آية لحفظ علامة عليها.</div>`}</div>`;
+    const bmCard = `<div class="card"><b>العلامات 🔖</b>${B.length ? `<ul class="plist">${B.map((b, i) => `<li class="bm-row"><button class="res" data-s="${b.s}" data-a="${b.a}"><span class="ref">${esc(Q[b.s - 1].ar)} : ${arNum(b.a)}</span><span class="rq">${Q[b.s - 1].v[b.a - 1].split(" ").slice(0, 8).join(" ")}${Q[b.s - 1].v[b.a - 1].split(" ").length > 8 ? " …" : ""}</span></button><button class="btn ghost" data-bmdel="${i}" aria-label="حذف العلامة">✕</button></li>`).join("")}</ul>` : `<div class="small">لا توجد علامات. في المصحف يُضغط على «المزيد» ثم 🔖 تحت أي آية لحفظ علامة عليها.</div>`}</div>`;
     const bkCard = `<div class="card"><b>💾 النسخة الاحتياطية</b><div class="small">كل تقدّمك (الحفظ، والمراجعة، والورد، والعلامات، ونتائج الاختبارات، وركن الأطفال) محفوظ على هذا الجهاز. يمكن حفظ نسخة في ملف لاسترجاعها على أي جهاز أو بعد مسح المتصفح. التسجيلات الصوتية لا تدخل في النسخة لكبر حجمها.</div>
       <div class="tools"><button class="btn primary" id="bk-exp">⬇ حفظ نسخة احتياطية</button><label class="btn" for="bk-imp">⬆ استرجاع نسخة</label><input type="file" id="bk-imp" accept="application/json,.json" hidden></div><div id="bk-msg" class="small"></div></div>`;
     $("#pg").innerHTML = wirdCard + memCard + bmCard + bkCard;
