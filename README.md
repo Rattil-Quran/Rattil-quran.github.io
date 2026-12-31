@@ -1,13 +1,13 @@
 # رتّل
 
-## 👈 [رابط التطبيق: rehammokhtar.github.io/Rattil-](https://rehammokhtar.github.io/Rattil-/)
+## 👈 [رابط التطبيق: rattil-quran.github.io](https://rattil-quran.github.io/)
 
 <img src="icons/qr.png" alt="رمز QR لرابط التطبيق" width="160">
 
 
-[![رابط التطبيق](https://img.shields.io/badge/%D8%B1%D8%A7%D8%A8%D8%B7%20%D8%A7%D9%84%D8%AA%D8%B7%D8%A8%D9%8A%D9%82-%D8%B1%D8%AA%D9%91%D9%84-1f4f8f?style=for-the-badge)](https://rehammokhtar.github.io/Rattil-/)
+[![رابط التطبيق](https://img.shields.io/badge/%D8%B1%D8%A7%D8%A8%D8%B7%20%D8%A7%D9%84%D8%AA%D8%B7%D8%A8%D9%8A%D9%82-%D8%B1%D8%AA%D9%91%D9%84-1f4f8f?style=for-the-badge)](https://rattil-quran.github.io/)
 
-[![رتّل](icons/share.png?v=4)](https://rehammokhtar.github.io/Rattil-/)
+[![رتّل](icons/share.png?v=5)](https://rattil-quran.github.io/)
 
 مجاني، بدون تسجيل، ويعمل على الجوال والكمبيوتر، وبدون إنترنت بعد أول استخدام.
 المصحف والتفسير وأسباب النزول · ١٤ قارئًا · تسميع بالميكروفون مع تصحيح آلي · تدبّر واختبار بنتيجة · متابعة الحفظ والورد اليومي · ركن للأطفال.
@@ -44,7 +44,7 @@
 - **تسميع آلي تجريبي** والحكم الأخير للوالدين.
 
 
-التسجيلات تبقى على جهاز المستخدم ولا تُرسل لأي جهة. [سياسة الخصوصية](https://rehammokhtar.github.io/Rattil-/privacy.html)
+التسجيلات تبقى على جهاز المستخدم ولا تُرسل لأي جهة. [سياسة الخصوصية](https://rattil-quran.github.io/privacy.html)
 
 ## التشغيل
 
