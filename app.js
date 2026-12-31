@@ -966,7 +966,7 @@
         ${d.lines.length ? `<span class="tip" style="flex:1 1 100%">${d.lines.map(esc).join("، ")}.</span>` : ""}
         ${m.exp || m.obs ? `<span class="small" style="flex:1 1 100%">الصحيح: <span class="ph">${esc(pretty(m.exp))}</span> · سمعتُ: <span class="ph">${esc(pretty(m.obs)) || "—"}</span></span>` : ""}
         ${d.tips.map(t => `<span class="small" style="flex:1 1 100%">💡 ${esc(t)}</span>`).join("")}
-        <span class="acts" style="flex:1 1 100%">${hasAudio(x.surah) ? `<button class="btn" data-sh="1">▶ الشيخ</button>` : ""}<button class="btn" data-seek="${m.t}">▶ تلاوتي عند الخطأ</button></span></li>`;
+        <span class="acts" style="flex:1 1 100%">${hasAudio(x.surah) ? `<button class="btn" data-sh="1">▶ الشيخ</button>` : ""}<button class="btn" data-seek="${m.t}">▶ تلاوتي عند الخطأ</button>${MY_STOP}</span></li>`;
     }).join("");
     return `<div class="card">
       <b>التصحيح الآلي</b>
@@ -977,6 +977,8 @@
     </div>`;
   }
 
+  // يظهر بجانب زر «تلاوتي» الذي ضُغط، ما دامت التلاوة تعمل
+  const MY_STOP = `<button class="btn" data-mystop="1" hidden>■ إيقاف تلاوتي</button>`;
   function fineHTML(x) {
     const F = x.auto && x.auto.fine;
     if (!F) return `<div class="small">فحص التشكيل والتجويد غير متاح لهذا التسجيل.</div>`;
@@ -988,7 +990,7 @@
     return `<div class="fine-head">الحركات والحروف والتجويد <span class="pill wait">تقديري</span></div>
       <ul class="marks fine">${Object.keys(byW).map(w => { const rw = refWord(x.surah, x.ayah, +w); const its = byW[w];
         return `<li><span class="qq">${rw.text}</span>${its.map(it => `<span class="fi"><b>${esc(it.kind)}:</b> ${esc(it.msg)}${it.tip ? `<span class="small"> — ${esc(it.tip)}</span>` : ""}</span>`).join("")}
-          <span class="acts" style="flex:1 1 100%">${hasAudio(x.surah) ? `<button class="btn" data-sh="1">▶ الشيخ</button>` : ""}<button class="btn" data-seek="${its[0].t + 2000}">▶ تلاوتي هنا</button></span></li>`; }).join("")}</ul>` + dbg;
+          <span class="acts" style="flex:1 1 100%">${hasAudio(x.surah) ? `<button class="btn" data-sh="1">▶ الشيخ</button>` : ""}<button class="btn" data-seek="${its[0].t + 2000}">▶ تلاوتي هنا</button>${MY_STOP}</span></li>`; }).join("")}</ul>` + dbg;
   }
   const RK = { ghunna: ["غنة", "شدة"], idgham_g: ["غنة", "شدة"], idgham_sh: ["غنة", "شدة"], ikhfa: ["إخفاء", "غنة"], ikhfa_sh: ["إخفاء", "غنة"], iqlab: ["إخفاء", "غنة"],
     madd_muttasil: ["مد"], madd_munfasil: ["مد"], madd_lazim: ["مد"], qalqala: ["قلقلة"] }; // ما لا يقيسه المحرّك بدقة يُقارن بالسماع
@@ -1012,7 +1014,7 @@
       const t = F && F.wt && F.wt[r.w] != null ? F.wt[r.w] : null;
       return `<li class="v-${v.t}"><span class="qq">${A.words[r.w]}</span><span class="rn tj-${I[1]}">${I[0]}</span>
         <span class="verdict">${v.t === "ok" ? "✓ " : v.t === "bad" ? "✗ " : v.t === "ear" ? "👂 " : ""}${esc(v.label)}</span>
-        <span class="acts">${hasAudio(x.surah) ? `<button class="btn" data-sh="1">▶ الشيخ</button>` : ""}${t != null ? `<button class="btn" data-seek="${t + 2500}">▶ تلاوتي هنا</button>` : ""}</span>
+        <span class="acts">${hasAudio(x.surah) ? `<button class="btn" data-sh="1">▶ الشيخ</button>` : ""}${t != null ? `<button class="btn" data-seek="${t + 2500}">▶ تلاوتي هنا</button>${MY_STOP}` : ""}</span>
         <span class="tip">${esc(I[2])}</span></li>`;
     }).join("");
     return `<div class="card">
@@ -1084,7 +1086,11 @@
     $("#rv-ab").onclick = () => play(x.surah, a0 - 1, { reps: 1, continuous: multi, until: b0, onEnd: () => { const a = au(); if (a) { a.currentTime = 0; a.play().catch(() => {}); } } });
     const mb = $("#rv-mem"); if (mb) mb.onclick = () => { setMem(x.surah, range, true); mb.textContent = "✓ محفوظة"; mb.disabled = true; };
     D.querySelectorAll("[data-sh]").forEach(b => b.onclick = () => { const host = b.closest("[data-ayah]"); play(x.surah, (host ? +host.dataset.ayah : a0) - 1, { reps: 1 }); });
-    D.querySelectorAll("[data-seek]").forEach(b => b.onclick = () => { stopAll(); const a = au(); if (!a) return; a.currentTime = Math.max(0, (+b.dataset.seek - 2500) / 1000); a.play().catch(() => {}); });
+    let myBtn = null;
+    const syncMy = () => { const a = au(), on = !!(a && !a.paused && !a.ended); D.querySelectorAll("[data-mystop]").forEach(s => { s.hidden = !(on && myBtn && s.previousElementSibling === myBtn); }); };
+    ["play", "pause"].forEach(ev => au().addEventListener(ev, syncMy)); au().addEventListener("ended", () => { myBtn = null; syncMy(); });
+    D.querySelectorAll("[data-seek]").forEach(b => b.onclick = () => { stopAll(); const a = au(); if (!a) return; myBtn = b; a.currentTime = Math.max(0, (+b.dataset.seek - 2500) / 1000); a.play().catch(() => { if (myBtn === b && (a.paused || a.error)) { myBtn = null; syncMy(); } }); syncMy(); });
+    D.querySelectorAll("[data-mystop]").forEach(s => s.onclick = () => { const a = au(), b = myBtn; myBtn = null; if (a) a.pause(); syncMy(); if (b) b.focus(); });
     D.querySelectorAll(".rv-ayah").forEach(el => el.addEventListener("click", e => {
       const t = e.target.closest(".tj"); if (t) showTip(el.nextElementSibling, t.dataset.r, x.surah, +el.dataset.a);
     }));
